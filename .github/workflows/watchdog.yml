@@ -18,8 +18,8 @@ on:
   workflow_dispatch:
 
 permissions:
-  actions: read
-  contents: read
+  actions: write
+  contents: write
 
 jobs:
   watch:
@@ -27,6 +27,22 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+
+      # GitHub turns off every schedule here after 60 days without a push (14 days were left on 2026-12-06 and the
+      # day-45 mail went unanswered). Past 40 quiet days: a one-line commit and an API re-enable of each workflow,
+      # since sources disagree on which of the two resets the clock. GITHUB_TOKEN pushes start no workflow runs.
+      - name: Keep the schedules alive
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          quiet=$(( ( $(date +%s) - $(git log -1 --format=%ct) ) / 86400 ))
+          echo "days since the last push: $quiet"
+          [ "$quiet" -ge 40 ] || exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          date -u +%FT%TZ > .github/keepalive.txt
+          git add .github/keepalive.txt && git commit -qm "keepalive: schedules stop after 60 days without a push" && git push -q
+          gh workflow list --all --json id -q '.[].id' | while read -r id; do gh workflow enable "$id" || true; done
 
       - name: Did every scheduled check run and reach its code
         id: dog
