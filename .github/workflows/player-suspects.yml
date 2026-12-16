@@ -68,6 +68,8 @@ jobs:
       # report, and it goes red there. This job only digests the suspects, so
       # the browser check's own exit code is not a verdict here; the digest's is.
       - name: Press play
+        env:
+          HP_CHECK_SECRET: ${{ secrets.HP_CHECK_SECRET }}
         working-directory: code
         run: |
           python scripts/ci/check_playback.py --live --n 10 \
