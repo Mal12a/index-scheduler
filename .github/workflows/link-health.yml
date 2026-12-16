@@ -136,6 +136,8 @@ jobs:
       # reach the providers, and a gate that cannot tell a dead provider from a
       # dead uplink blocks everything. The mail is the alarm, not the colour.
       - name: Playback in a real browser (advisory)
+        env:
+          HP_CHECK_SECRET: ${{ secrets.HP_CHECK_SECRET }}
         continue-on-error: true
         working-directory: code
         run: |
