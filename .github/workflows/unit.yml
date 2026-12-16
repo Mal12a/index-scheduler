@@ -120,6 +120,8 @@ jobs:
           python-version: '3.12'
 
       - name: Run the browser checks
+        env:
+          HP_CHECK_SECRET: ${{ secrets.HP_CHECK_SECRET }}
         id: checks
         working-directory: code
         run: bash scripts/ci/unit_checks.sh .. players
