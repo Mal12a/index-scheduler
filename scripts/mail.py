@@ -12,8 +12,10 @@ built to not have.
 from __future__ import annotations
 
 import argparse
+import email.utils
 import json
 import os
+import re
 import sys
 import urllib.error
 import urllib.request
@@ -43,6 +45,16 @@ def main() -> int:
         print(f"[mail] not sent, missing: {', '.join(missing)}", file=sys.stderr)
         return 1
 
+    # Which site this alert is for, in the inbox list (2026-12-20: "CI alerts" / "[watch] capacity warning" did
+    # not say which site). The name comes from the SITE_NAME secret so this public repo names no site: the sender
+    # keeps its address under "<site> alerts", and the subject starts "[<site>]" in place of the generic "[watch]".
+    subject = a.subject
+    site = (os.environ.get("SITE_NAME") or "").strip()
+    if site:
+        addr = email.utils.parseaddr(sender)[1] or sender
+        sender = email.utils.formataddr((f"{site} alerts", addr))
+        subject = f"[{site}] " + re.sub(r"^\[watch\]\s*", "", subject)
+
     parts = [a.note, ""] if a.note else []
     for path in a.body_file:
         try:
@@ -57,7 +69,7 @@ def main() -> int:
 
     req = urllib.request.Request(
         API,
-        data=json.dumps({"from": sender, "to": [to], "subject": a.subject,
+        data=json.dumps({"from": sender, "to": [to], "subject": subject,
                          "text": "\n".join(parts)}).encode(),
         headers={"Authorization": f"Bearer {key}",
                  "Content-Type": "application/json",
