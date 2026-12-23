@@ -18,7 +18,7 @@ on:
     inputs:
       per_source:
         description: 'most new URLs to take from one upstream'
-        default: '500'
+        default: '1500'
       write_queue:
         description: 'commit the queue and frontier'
         default: 'true'
@@ -78,7 +78,9 @@ jobs:
         run: |
           rc=0
           python scripts/watch/new_urls.py \
-            --per-source ${{ github.event.inputs.per_source || 500 }} \
+            # 1500: the busiest upstream adds ~1,000 a day (12-16..12-22). A WordPress walk advances its frontier
+            # past only what it took, so pages past the cap were never queued. Under new_urls' 2,000 drift alarm.
+            --per-source ${{ github.event.inputs.per_source || 1500 }} \
             --markdown ../new-urls.md \
             ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.write_queue != 'true' && '--no-write' || '' }} \
             > ../detect.log 2>&1 || rc=$?
